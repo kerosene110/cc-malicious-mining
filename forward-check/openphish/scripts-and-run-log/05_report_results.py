@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Generate the analysis outputs from the completed Route B scan."""
+"""Step 5: count matches per feed URL and write hits.csv, report.md and captures.jsonl.gz.
+
+Reads range_records.jsonl.gz from step 4. Writes to deliver/.
+"""
 import csv, gzip, hashlib, json, math, sys
 from pathlib import Path
 from datetime import datetime, timezone
 from collections import Counter, defaultdict
-from match import SuffixList, snapshots, LEVELS, SUBSETS
+from common import PSL_FILE, SuffixList, snapshots, plan, LEVELS, SUBSETS
 
 CATS=('free platform','cheap TLD','other dedicated','likely compromised legit site','bare IP')
 UNIT={'exact_url':('feed_url','Feed URLs'),'hostname':('host','Feed hosts'),'private_domain':('private_domain','Feed private domains')}
@@ -33,13 +36,11 @@ def out_csv(path,rows):
         writer.writerows({k:esc(v) for k,v in r.items()} for r in rows)
 
 def main():
-    partial='--partial' in sys.argv
-    coverage=json.loads(Path('range_coverage.json').read_text())
-    incomplete=set(coverage['incomplete'])
-    if incomplete and not partial: raise ValueError('Incomplete scan cannot be reported as final')
-    directory=Path('deliver_partial' if partial else 'deliver'); directory.mkdir(exist_ok=True)
-    psl=SuffixList(Path('public_suffix_list.dat'))
+    directory=Path('deliver'); directory.mkdir(exist_ok=True)
+    psl=SuffixList(PSL_FILE)
     raw,manifest=snapshots(psl)
+    items,total=plan(raw)
+    plan_summary=f'{len(items)}/{total} index blocks, {sum(x[2] for x in items)/1e6:.1f} MB'
     keys=('normalized_url','host','private_domain')
     allowed={key:{r[key] for r in raw.values()}-{''} for key in keys}
     by_url=defaultdict(list)
@@ -55,7 +56,7 @@ def main():
     crawl_ids=set()
     def repkey(rec):
         return rec['subset']!='warc',rec['fetch_time_utc'],rec['warc_filename'],int(rec['warc_offset'])
-    with gzip.open('range_records.partial.jsonl.gz' if partial else 'range_records.jsonl.gz','rt',encoding='utf-8') as src, gzip.open(directory/'captures.jsonl.gz','wt',encoding='utf-8',compresslevel=5) as f:
+    with gzip.open('range_records.jsonl.gz','rt',encoding='utf-8') as src, gzip.open(directory/'captures.jsonl.gz','wt',encoding='utf-8',compresslevel=5) as f:
         for line in src:
             r=json.loads(line)
             loc=(int(r['warc_offset'])<<32)|int(r['warc_length'])
@@ -101,10 +102,8 @@ def main():
         exact_warc=r['exact_url_warc_records']
         exact_diag=r['exact_url_crawldiagnostics_records']
         r['exact_url_class']='captured in warc' if exact_warc else 'only in crawldiagnostics' if exact_diag else 'no indexed exact fetch'
-        r['range_coverage']='incomplete' if u in incomplete else 'complete'
-        if u in incomplete and not exact_warc:
-            r['exact_url_class']='diagnostic observed; WARC unknown' if exact_diag else 'unknown; ranges missing'
-        r['match_level']=best if (best!='none' or u not in incomplete) else 'unknown'
+        r['range_coverage']='complete'  # step 4 stops unless every selected block was read
+        r['match_level']=best
         for field in ('url','host','fetch_time_utc','status','redirect_target','subset','warc_filename','warc_offset','warc_length','languages'):
             r['representative_'+field]=rep.get(field,'')
         rows.append(r)
@@ -120,29 +119,12 @@ def main():
         return len(keys),len(matches),len(warc),len(matches-warc)
     cls=Counter(r['exact_url_class'] for r in rows)
     groups=[('All hosting types',rows)]+[(cat,[r for r in rows if r['hosting_type']==cat]) for cat in CATS]
-    log=Path('cached-first.log' if partial else 'cached-full.log').read_text().splitlines()
-    sha=hashlib.sha256(Path('public_suffix_list.dat').read_bytes()).hexdigest()
-    psl_metadata='; '.join(l.strip('/ ') for l in Path('public_suffix_list.dat').read_text().splitlines() if l.startswith(('// VERSION:', '// COMMIT:')))
+    sha=hashlib.sha256(PSL_FILE.read_bytes()).hexdigest()
+    psl_metadata='; '.join(l.strip('/ ') for l in PSL_FILE.read_text().splitlines() if l.startswith(('// VERSION:', '// COMMIT:')))
     with (directory/'report.md').open('w',encoding='utf-8') as f:
         def say(*a): print(*a,file=f)
         say('# How many OpenPhish URLs did Common Crawl capture?\n')
         say('**CC-MAIN-2026-43, October 5–18, 2026.** This measures archive overlap conditional on inclusion in OpenPhish. It is not the fraction of Common Crawl that contains phishing, and it does not establish that the archived content was phishing.\n')
-        if partial:
-            say(f'**INCOMPLETE: {coverage["present"]:,}/{coverage["total"]:,} selected CDX blocks were available.** The server initially returned HTTP 403; the lookup was later stopped at the user’s request. {len(incomplete):,} feed URLs had at least one unexamined block in their lookup scope. This is not a sample and cannot be used to estimate the full-feed capture rate. Unobserved hits in incomplete scopes are not negatives.\n')
-            say(f'{len(rows):,} feed URLs, {len({r["host"] for r in rows}):,} hosts, {len({r["private_domain"] for r in rows}-{""}):,} private domains, {len(manifest)} commits.\n')
-            say('## Exact evidence and unresolved classifications\n')
-            for k,v in sorted(cls.items()): say(f'- {k}: {v:,}')
-            say('\n## Observed matches (lower-bound counts, not rates)\n')
-            say('| Hosting type | Feed URLs | Exact URL | Host name | Private domain |')
-            say('|---|---:|---:|---:|---:|')
-            for g,rs in groups:
-                n=[sum(bool(r[l+"_match"]) for r in rs) for l in LEVELS]
-                say(f'| {g} | {len(rs):,} | {n[0]:,} | {n[1]:,} | {n[2]:,} |')
-            say(f'\nExport contains {capture_count:,} distinct observed archive records. The match flags and per-subset counts are observations from available blocks only. Incomplete scopes may contain stronger matches or additional records. No Wilson intervals are reported for this non-random incomplete run.\n')
-            say(f'Archive identity was checked against every exported WARC filename: {', '.join(sorted(crawl_ids))}. Exported fetch dates: {min(dates)} to {max(dates)} UTC. Pinned PSL snapshot: {psl_metadata}.\n')
-            say('Route B only. Exact URL matching normalizes host case and a leading `www.`; the version-pinned Public Suffix List includes private rules. No live indicator host was visited. No Athena or CDX API calls were used.\n')
-            say('Sources: [OpenPhish feed history](https://github.com/openphish/public_feed), [October crawl release](https://www.commoncrawl.org/blog/october-2026-crawl-archive-now-available), [CDXJ format](https://www.commoncrawl.org/cdxj-index).')
-            return
         say(f'**Exact URL:** {cls["captured in warc"]:,} feed URLs had a WARC capture ({wilson(cls["captured in warc"],len(rows))}); {cls["only in crawldiagnostics"]:,} had an indexed diagnostic capture only; {cls["no indexed exact fetch"]:,} had no exact indexed fetch in either subset. An absent index record is not proof the crawler never attempted the URL.\n')
         say('## Capture rates\n')
         say('Primary denominator: distinct original feed URLs at all three match levels (with bare IPs and non-registrable hosts excluded from the private-domain denominator). Levels are nested where a registrable domain exists. WARC and diagnostic-only counts are disjoint **within** a level.\n')
@@ -170,7 +152,7 @@ def main():
         say(f'- {capture_count:,} distinct eligible CDXJ records at any level. Capture dates in the exported records: {min(dates) if dates else "n/a"} to {max(dates) if dates else "n/a"}.')
         say('- Archive identity was verified against every exported WARC filename. Status and redirect targets came from CDX metadata only; no WARC payloads or live page responses were fetched.')
         say(f'- Exact WARC timing vs. first and last observed feed snapshot: '+ '; '.join(f'{k}: {len(timing_urls[k]):,} feed URLs / {timing_records[k]:,} URL–capture pairs' for k in ('before','within','after'))+f'. There were {unique_exact_warc:,} distinct exact WARC records. URLs may occur in multiple timing bins; first/last snapshot exposure is not the true time a site began or stopped serving phishing.')
-        say(f'- Route B, no AWS or CDX API: {log[0].split(", ",2)[2]}; one cluster index was downloaded; the lookup retrieved only selected CDX shard ranges. A separate 0.25 MB range probe verified the archive format and was not counted. No Athena cost was incurred. No live indicator host was visited.\n')
+        say(f'- Route B, no AWS or CDX API: {plan_summary}; one cluster index was downloaded; the lookup retrieved only selected CDX shard ranges. A separate 0.25 MB range probe verified the archive format and was not counted. No Athena cost was incurred. No live indicator host was visited.\n')
         say('## Methods and limitations\n')
         say('- UTC GitHub committer timestamps, inclusive September 21–October 18. The feed denominator is the union of original lines, with first/last observations tied to commit hashes. Exact comparisons retain scheme, port, path, case outside the host, query and fragment; only the host is lowercased and a leading `www.` is removed. Non-exact host or domain hits do not establish that the listed URL was fetched.')
         say(f'- The [Public Suffix List](https://publicsuffix.org/list/) includes the private section (so platform tenants are distinct). Bare IPs are looked up at URL/host level. The run uses the bundled PSL snapshot ({psl_metadata}; SHA-256 `{sha}`).')

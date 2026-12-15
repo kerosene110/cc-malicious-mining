@@ -31,6 +31,7 @@ A) Athena, us-east-1, Common Crawl columnar index (table ccindex).
 - Match on url_host_private_domain (CC's own column).
 - Select only the needed columns; run a small test query first;
   log MB scanned and cost per query.
+
   B) No AWS: use the crawl's CDX index files over HTTPS.
 - Download cc-index/collections/CC-MAIN-2026-43/indexes/cluster.idx
   from data.commoncrawl.org.
@@ -38,6 +39,7 @@ A) Athena, us-east-1, Common Crawl columnar index (table ccindex).
   cluster.idx, and fetch only the matching cdx-*.gz blocks by byte
   range. Never download whole index files.
 - Do NOT use the CDX API server (index.commoncrawl.org); it times out.
+
 For every captured record keep: url, host, fetch time, HTTP status,
 redirect target, subset (warc vs crawldiagnostics, from the filename),
 WARC filename, offset, length, languages.
@@ -46,6 +48,7 @@ MATCH LEVELS
 - Report exact URL, host name and private domain for every feed URL.
 - Classify each feed URL: captured in warc / only in crawldiagnostics
   (fetched but 404, redirect, error) / never fetched.
+
 DELIVERABLES (files, no repo needed)
 1. hits.csv: one row per feed URL with first/last seen, match level,
    subset, status, WARC location, hosting type (free platform, cheap
@@ -55,6 +58,7 @@ DELIVERABLES (files, no repo needed)
    hosts, private domains); cost log if route A.
 3. The scripts and queries exactly as run.
    If route B was used, say so; crawl-wide host counts are not needed.
+   
 SAFETY
 - Never visit live phishing sites. Defang indicators in the report
   (hxxps, [.]).

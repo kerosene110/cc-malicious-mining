@@ -1,5 +1,9 @@
-#!/usr/bin/env python3
-"""Route B: offline indicator matching against Common Crawl CDXJ byte ranges."""
+"""Shared code for the OpenPhish / Common Crawl forward check.
+
+Not a step of its own: the numbered scripts import from here. Taken from the
+agent's match.py and prefetch.py (git tag openphish-as-run) without changes to
+the matching logic.
+"""
 from bisect import bisect_left,bisect_right
 from concurrent.futures import ThreadPoolExecutor,as_completed
 from functools import lru_cache
@@ -15,6 +19,11 @@ PSL='https://publicsuffix.org/list/public_suffix_list.dat'
 SUBSETS=('warc','crawldiagnostics')
 LEVELS=('exact_url','hostname','private_domain')
 CACHE=Path('blocks')
+# Pinned inputs live next to the scripts; everything the pipeline writes goes
+# to the current working directory (see run.sh).
+HERE=Path(__file__).resolve().parent
+PSL_FILE=HERE/'public_suffix_list.dat'
+PINNED_COMMITS=HERE/'commits.json'
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs): return None
 def get(url, bounds=None, target=None):
@@ -174,34 +183,25 @@ def extract(item,psl,domains,ips,hosts):
         tmp=Path(str(p)+'.partial');tmp.write_bytes(data);tmp.replace(p)
     return records
 
-def main():
-    parser=argparse.ArgumentParser()
-    parser.add_argument('--plan-only',action='store_true')
-    parser.add_argument('--workers',type=int,default=10)
-    args=parser.parse_args()
-    for url,path in ((PSL,Path('public_suffix_list.dat')),(BASE+'cluster.idx',Path('cluster.idx'))):
-        if not path.exists(): get(url,target=path)
-    psl=SuffixList(Path('public_suffix_list.dat'))
-    rows,manifest=snapshots(psl)
-    items,total=plan(rows)
-    print(f'{len(manifest)} commits, {len(rows)} URLs, {len(items)}/{total} index blocks, {sum(x[2] for x in items)/1e6:.1f} MB',flush=True)
-    if args.plan_only: return
-    CACHE.mkdir(exist_ok=True)
-    domains={r['private_domain'] for r in rows.values()}-{''}
-    ips={r['bare_ip'] for r in rows.values()}-{''}
-    hosts={r['host'] for r in rows.values()}
-    results=[]
-    errors=[]
-    with ThreadPoolExecutor(args.workers) as pool:
-        futures={pool.submit(extract,x,psl,domains,ips,hosts):x for x in items}
-        for i,future in enumerate(as_completed(futures),1):
-            try: results.extend(future.result())
-            except Exception as e:
-                errors.append((futures[future],str(e)));print('range failed:',errors[-1],flush=True)
-            if i%100==0 or i==len(items): print(f'{i}/{len(items)}; {len(results)} records',flush=True)
-    if errors: raise SystemExit(f'{len(errors)} blocks failed; no misses or rates published')
-    finish(rows,manifest,items,total,results)
-def finish(rows,manifest,items,total,results):
-    Path('pending_results.json').write_text(json.dumps(results))
-    print('Saved range results',len(results))
-if __name__=='__main__': main()
+def groups(items):
+    """Merge adjacent index blocks of one shard into byte ranges of at most 4 MB."""
+    g=[]
+    for item in items:
+        name,off,n=item
+        if g and (name!=g[-1][0] or off!=g[-1][1]+g[-1][2] or off+n-g[0][1]>4_000_000):
+            yield g
+            g=[]
+        g.append(item)
+    if g: yield g
+
+def sha256(path):
+    h=hashlib.sha256()
+    with open(path,'rb') as f:
+        for chunk in iter(lambda:f.read(1<<20),b''): h.update(chunk)
+    return h.hexdigest()
+
+def check_pinned(path,name):
+    """Stop if a file differs from the checksum pinned in input-checksums.txt."""
+    pinned=dict(reversed(line.split()) for line in (HERE/'input-checksums.txt').read_text().splitlines() if line.strip())
+    got=sha256(path)
+    if got!=pinned[name]: raise SystemExit(f'{path}: SHA-256 {got} does not match the pinned {pinned[name]}')

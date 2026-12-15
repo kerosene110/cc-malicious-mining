@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
-"""Check manifest scope, all planned byte ranges, and emitted result consistency."""
+"""Step 6: check the inputs, the block coverage and that every count in hits.csv
+is re-derived exactly from captures.jsonl.gz. Writes nothing; stops on failure.
+"""
 import csv,gzip,json,collections,re,sys
 from pathlib import Path
-from match import SuffixList,snapshots,plan,CACHE,SUBSETS
+from common import PSL_FILE,SuffixList,snapshots,plan,CACHE,SUBSETS
 def main():
-    partial='--partial' in sys.argv
-    directory=Path('deliver_partial' if partial else 'deliver')
-    coverage=json.loads(Path('range_coverage.json').read_text())
-    psl=SuffixList(Path('public_suffix_list.dat'))
+    directory=Path('deliver')
+    psl=SuffixList(PSL_FILE)
     for src,want in [('x.vercel.app','x.vercel.app'),('a.b.blogspot.com','b.blogspot.com'),('x.github.io','x.github.io'),('a.example.co.uk','example.co.uk'),('www.ck','www.ck'),('b.a.ck','b.a.ck')]:
         assert psl.domain(src)[0]==want
     rows,manifest=snapshots(psl)
-    if Path('all_commits.json').exists():
-        assert {r['sha'] for r in json.loads(Path('all_commits.json').read_text())}=={r['sha'] for r in manifest}
     items,n=plan(rows)
     present=sum((p:=CACHE/f'{name}-{off}-{length}').is_file() and p.stat().st_size==length for name,off,length in items)
-    assert present>=coverage['present'] and (partial or present==coverage['total']==len(items))
+    assert present==len(items)
     with open(directory/'hits.csv',newline='',encoding='utf-8') as f: hits=list(csv.DictReader(f))
     assert set(r['feed_url'] for r in hits)==set(rows) and len(hits)==len(rows)
     truth=collections.Counter()
@@ -37,11 +35,10 @@ def main():
                 if r[key] in known[key]:
                     truth[level,r[key],r['subset']]+=1
     assert not expected_locations
-    unknown=set(coverage['incomplete'])
     for hit in hits:
-        assert (hit['range_coverage']=='incomplete')==(hit['feed_url'] in unknown)
+        assert hit['range_coverage']=='complete'
         for key,level in keymap.items():
             for subset in SUBSETS:
                 assert truth[level,hit[key],subset]==int(hit[f'{level}_{subset}_records'])
-    print(f'Validated {len(manifest)} commits, {coverage['present']}/{len(items)} selected blocks, {len(hits)} feed rows and {recs} capture records.')
+    print(f'Validated {len(manifest)} commits, {present}/{len(items)} selected blocks, {len(hits)} feed rows and {recs} capture records.')
 if __name__=='__main__': main()

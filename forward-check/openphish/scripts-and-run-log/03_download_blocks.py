@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
-"""Resume only missing HTTPS ranges after an interruption; honor 403/429."""
+"""Step 3: download the selected index blocks into blocks/, politely.
+
+Only blocks not yet in blocks/ are requested, so the script can be rerun after
+an interruption. Adjacent blocks are merged into byte ranges of at most 4 MB.
+One probe request goes first; then 9 workers share a minimum interval of 0.42 s
+between requests, and any HTTP 403 or 429 stops all of them at once.
+Only index metadata is downloaded: no archived pages, no live URLs.
+"""
 from urllib.error import HTTPError
 from urllib.request import build_opener,Request
-from concurrent.futures import ThreadPoolExecutor
-from itertools import islice
+from concurrent.futures import ThreadPoolExecutor,as_completed
 from pathlib import Path
-import re,time,threading,sys
-from match import SuffixList,snapshots,plan,CACHE,BASE,NoRedirect
-from prefetch import groups
+import re,time,threading
+from common import PSL_FILE,SuffixList,snapshots,plan,groups,CACHE,BASE,NoRedirect
 
 def main():
-    rows,_=snapshots(SuffixList(Path('public_suffix_list.dat')))
+    rows,_=snapshots(SuffixList(PSL_FILE))
     items,_=plan(rows)
+    CACHE.mkdir(exist_ok=True)
     pending=[(n,o,s) for n,o,s in items if not (CACHE/f'{n}-{o}-{s}').is_file()]
     chunks=list(groups(pending))
     print(f'{len(pending)} missing blocks in {len(chunks)} adjacent ranges',flush=True)
@@ -57,12 +63,11 @@ def main():
     # Probe one missing range before starting the bounded parallel loop.
     processed+=retrieve(chunks[0])
     if not stopped.is_set():
-        with ThreadPoolExecutor(4) as pool:
-            step=24
-            for i in range(1,len(chunks),step):
-                processed+=sum(pool.map(retrieve,chunks[i:i+step]))
-                if stopped.is_set(): break
-                if i%120==1: print(f'{processed}/{len(pending)} missing blocks recovered',flush=True)
+        with ThreadPoolExecutor(9) as pool:
+            futures=[pool.submit(retrieve,g) for g in chunks[1:]]
+            for i,future in enumerate(as_completed(futures),1):
+                processed+=future.result()
+                if i%80==0: print(f'{processed}/{len(pending)} missing blocks recovered ({i}/{len(chunks)-1} ranges completed)',flush=True)
     print(f'Recovered {processed}/{len(pending)} missing blocks',flush=True)
-    if processed!=len(pending): raise SystemExit(1)
+    if processed!=len(pending): raise SystemExit('Some blocks are still missing; wait, then run this step again.')
 if __name__=='__main__': main()

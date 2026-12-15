@@ -218,3 +218,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# OpenPhish forward check: working folder of run.sh (feed, index blocks, outputs)
+forward-check/openphish/scripts-and-run-log/work/
