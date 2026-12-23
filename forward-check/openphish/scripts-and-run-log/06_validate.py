@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Step 6: check the inputs, the block coverage and that every count in hits.csv
-is re-derived exactly from captures.jsonl.gz. Writes nothing; stops on failure.
+is re-derived exactly from captures.jsonl.gz.
+hits.csv is defanged, so the raw values are defanged before comparing. Writes nothing; stops on failure.
 """
 import csv,gzip,json,collections,re,sys
 from pathlib import Path
-from common import PSL_FILE,SuffixList,snapshots,plan,CACHE,SUBSETS
+from common import PSL_FILE,SuffixList,snapshots,plan,defang,CACHE,SUBSETS
 def main():
     directory=Path('deliver')
     psl=SuffixList(PSL_FILE)
@@ -15,7 +16,8 @@ def main():
     present=sum((p:=CACHE/f'{name}-{off}-{length}').is_file() and p.stat().st_size==length for name,off,length in items)
     assert present==len(items)
     with open(directory/'hits.csv',newline='',encoding='utf-8') as f: hits=list(csv.DictReader(f))
-    assert set(r['feed_url'] for r in hits)==set(rows) and len(hits)==len(rows)
+    feed={defang(u) for u in rows}
+    assert set(r['feed_url'] for r in hits)==feed and len(hits)==len(rows)==len(feed)
     truth=collections.Counter()
     keymap={'normalized_url':'exact_url','host':'hostname','private_domain':'private_domain'}
     known={key:{h[key] for h in hits}-{''} for key in keymap}
@@ -32,8 +34,9 @@ def main():
             loc=(r['warc_filename'],str(r['warc_offset']),str(r['warc_length']))
             expected_locations.discard(loc)
             for key,level in keymap.items():
-                if r[key] in known[key]:
-                    truth[level,r[key],r['subset']]+=1
+                value=defang(r[key])
+                if value in known[key]:
+                    truth[level,value,r['subset']]+=1
     assert not expected_locations
     for hit in hits:
         assert hit['range_coverage']=='complete'

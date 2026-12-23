@@ -192,6 +192,13 @@ def groups(items):
         g.append(item)
     if g: yield g
 
+def defang(s):
+    """Make URLs and host names in hits.csv unclickable.
+
+    http: -> hxxp:, https: -> hxxps:, and [.] for each dot between word characters.
+    """
+    return re.sub(r'(?<=\w)\.(?=\w)','[.]',s.replace('https:','hxxps:').replace('http:','hxxp:'))
+
 def sha256(path):
     h=hashlib.sha256()
     with open(path,'rb') as f:

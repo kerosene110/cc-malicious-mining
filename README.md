@@ -56,4 +56,4 @@ forward-check/
 
 - **Safety:** live phishing sites are never visited. Indicators are defanged (`hxxps`, `[.]`) and secrets found in phishing kits, such as bot tokens, are redacted.
 - **Cost:** CC data is read through its indexes and by byte range only. Whole WARC or index files are never bulk-downloaded.
-- **Reproducibility and provenance:** every analysis has a `run.sh` that reruns it from scratch against pinned inputs. Where an AI agent wrote the first version of the code, its task and the exchange are in the repository.
+- **Reproducibility and provenance:** every analysis has a `run.sh` that reruns it from scratch against pinned inputs. Only the latest scripts are maintained and documented, and they must reproduce the committed results; original versions are not kept separately. Where an AI agent wrote the first version of the code, its task and the exchange are in the repository.

@@ -2,12 +2,13 @@
 """Step 5: count matches per feed URL and write hits.csv, report.md and captures.jsonl.gz.
 
 Reads range_records.jsonl.gz from step 4. Writes to deliver/.
+URLs and hosts in hits.csv are defanged; captures.jsonl.gz keeps the raw URLs.
 """
 import csv, gzip, hashlib, json, math, sys
 from pathlib import Path
 from datetime import datetime, timezone
 from collections import Counter, defaultdict
-from common import PSL_FILE, SuffixList, snapshots, plan, LEVELS, SUBSETS
+from common import PSL_FILE, SuffixList, snapshots, plan, defang, LEVELS, SUBSETS
 
 CATS=('free platform','cheap TLD','other dedicated','likely compromised legit site','bare IP')
 UNIT={'exact_url':('feed_url','Feed URLs'),'hostname':('host','Feed hosts'),'private_domain':('private_domain','Feed private domains')}
@@ -25,6 +26,9 @@ def ts(raw):
     return f'{raw[:4]}-{raw[4:6]}-{raw[6:8]}T{raw[8:10]}:{raw[10:12]}:{raw[12:14]}Z'
 
 
+DEFANGED=('feed_url','normalized_url','host','private_domain','bare_ip','representative_url',
+          'representative_host','representative_redirect_target')
+
 def esc(v):
     # Spreadsheet protection for any field starting with a formula trigger.
     return "'"+v if isinstance(v,str) and v.lstrip().startswith(('=','+','-','@')) else v
@@ -33,7 +37,7 @@ def out_csv(path,rows):
     with open(path,'w',encoding='utf-8',newline='') as f:
         writer=csv.DictWriter(f,fieldnames=list(rows[0]))
         writer.writeheader()
-        writer.writerows({k:esc(v) for k,v in r.items()} for r in rows)
+        writer.writerows({k:esc(defang(v) if k in DEFANGED else v) for k,v in r.items()} for r in rows)
 
 def main():
     directory=Path('deliver'); directory.mkdir(exist_ok=True)

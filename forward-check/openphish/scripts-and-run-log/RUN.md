@@ -31,8 +31,10 @@ bash run.sh            # works in ./work, which git ignores; about 4 GB of disk
 
 Don't refresh these when reproducing: a newer PSL would split domains differently.
 
-**Tested on 15 December 2026.** Steps 1 and 2 were rerun from scratch. They gave 56 snapshots and 16,800 URL lines, both checksums matched, and the plan selected the same 4,118 of 886,601 blocks (1,211.4 MB). Steps 3 to 6 have not yet been rerun.
+**Tested on 23 December 2026** (Python 3.14.2, GitHub Codespace). All six steps were rerun from scratch, with the feed snapshots, `cluster.idx` and index blocks downloaded again. The run read all 4,118 selected index blocks and found 3,794,940 distinct matching records. Step 6 passed, and the reproduced `hits.csv` is byte-identical to the committed one.
+
+**Keep `work/` until WARC confirmation is done.** Git ignores it (about 2 GB), so it exists only on the machine that ran the pipeline. `work/deliver/captures.jsonl.gz` has the WARC locations of all 176 exact captures, with raw (not defanged) URLs; `hits.csv` has only one representative capture per feed URL. If `work/` is lost, `run.sh` regenerates it.
 
 ## Where the code came from
 
-An AI agent (Dot) wrote and ran the first version from the task in [`chat-log-with-dot.md`](chat-log-with-dot.md), and the committed `hits.csv` comes from that run. On 15 December 2026 the scripts were reduced to the six above, without changing the matching logic.
+An AI agent (Dot) wrote and ran the first version from the task in [`chat-log-with-dot.md`](chat-log-with-dot.md), and the committed `hits.csv` comes from that run. On 15 December 2026 the scripts were reduced to the six above, without changing the matching logic. On 23 December 2026 the defanging of `hits.csv` was added to step 5 and its format cleaned up (`hxxps://` instead of `hxxps//`, WARC filenames no longer defanged); no result changed.
