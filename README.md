@@ -44,12 +44,14 @@ README.md                         this overview
 forward-check/
   README.md                       the forward check: task, method, results, limitations
   openphish/
-    hits.csv                      one row per feed URL (12,727), defanged
-    scripts-and-run-log/
-      RUN.md                      how to rerun the code
-      01_ … 06_, common.py, run.sh  the pipeline
-      commits.json, public_suffix_list.dat, input-checksums.txt   pinned inputs
-      chat-log-with-dot.md        the task as given to the agent, and the exchange
+    01-index-match/                 step 1: which feed URLs CC captured
+      hits.csv                      one row per feed URL (12,727), defanged
+      scripts-and-run-log/
+        RUN.md                      how to rerun the code
+        01_ … 06_, common.py, run.sh  the pipeline
+        commits.json, public_suffix_list.dat, input-checksums.txt   pinned inputs
+        chat-log-with-dot.md        the task as given to the agent, and the exchange
+    02-warc-confirmation/           step 2: archived pages and labels (git-ignored)
 ```
 
 ## Conventions

@@ -104,7 +104,7 @@ Comparing byte by byte, `com,example)/` sorts between them:
 - **After `com,exampapers247)`:** after the shared `com,examp`, `l` comes after `a`.
 - **Before `com,example-code)`:** after the shared `com,example`, `)` (ASCII 41) comes before `-` (ASCII 45).
 
-So any `example.com` lines must be in block 202769. This lookup is a binary search over the first keys, done by `plan()` in [`common.py`](openphish/scripts-and-run-log/common.py). Subdomains such as `com,example,login)` sort in the same stretch, since `,` (ASCII 44) also comes before `-`. One lookup therefore covers a whole private domain.
+So any `example.com` lines must be in block 202769. This lookup is a binary search over the first keys, done by `plan()` in [`common.py`](openphish/01-index-match/scripts-and-run-log/common.py). Subdomains such as `com,example,login)` sort in the same stretch, since `,` (ASCII 44) also comes before `-`. One lookup therefore covers a whole private domain.
 
 **Byte ranges.** An HTTP `Range` request asks the server for only those bytes of the file: here 245,349 bytes starting at byte 497,262,235 of `cdx-00067.gz`. Each block is a self-contained gzip chunk that unpacks into 3,000 index lines.
 
@@ -139,7 +139,7 @@ The forward check also serves the rest of the thesis:
 | PSL | The snapshot VERSION: 2026-12-06_16-51-08_UTC; COMMIT: 52b56c3b80bff0fceb64cf36bd4686c793cf0ad7; SHA-256 `3fcbea07894186f923366cce7a7097ada780e2151db7e1a061104c9abe602cc9`, pinned in the repository. |
 | Lookup | Route B: 4,118 of the crawl's 886,601 index blocks (1.2 GB). |
 
-The task was given in writing to an AI agent (Dot), which wrote and ran the scripts. The specification and the exchange are in [`chat-log-with-dot.md`](openphish/scripts-and-run-log/chat-log-with-dot.md). The code and how to rerun it are described in [`RUN.md`](openphish/scripts-and-run-log/RUN.md).
+The task was given in writing to an AI agent (Dot), which wrote and ran the scripts. The specification and the exchange are in [`chat-log-with-dot.md`](openphish/01-index-match/scripts-and-run-log/chat-log-with-dot.md). The code and how to rerun it are described in [`RUN.md`](openphish/01-index-match/scripts-and-run-log/RUN.md).
 
 ### Results
 
@@ -182,7 +182,7 @@ Free platforms have the highest exact-URL capture rate but the lowest hostname a
 
 #### Data
 
-[`openphish/hits.csv`](openphish/hits.csv) has one row per feed URL (12,727). Each row gives:
+[`openphish/01-index-match/hits.csv`](openphish/01-index-match/hits.csv) has one row per feed URL (12,727). Each row gives:
 - the first and last feed sighting, with commit hashes;
 - the hosting type;
 - match flags and record counts per level and subset;

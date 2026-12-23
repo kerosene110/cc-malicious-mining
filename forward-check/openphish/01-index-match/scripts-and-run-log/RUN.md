@@ -1,6 +1,6 @@
 # OpenPhish forward check: the code
 
-How to rerun the OpenPhish / Common Crawl match. The task, the results and how Common Crawl's index is read are in [`forward-check/README.md`](../../README.md). The scripts use the Python 3.12 standard library only.
+How to rerun the OpenPhish / Common Crawl match. The task, the results and how Common Crawl's index is read are in [`forward-check/README.md`](../../../README.md). The scripts use the Python 3.12 standard library only.
 
 ## Reproduce the results
 
@@ -14,7 +14,7 @@ bash run.sh            # works in ./work, which git ignores; about 4 GB of disk
 |---|---|---|---|
 | 1 | `01_fetch_feed.py` | Downloads the 56 OpenPhish `feed.txt` snapshots by the commit hashes pinned in `commits.json`, and checks each one's URL count. | `feed/<sha>.txt`, `feed/commits.json` |
 | 2 | `02_plan.py` | Downloads the crawl's `cluster.idx` and checks it against the pinned SHA-256. Builds the feed table: distinct URLs, first and last sighting, normalised URL, host, private domain and hosting type. Then binary-searches `cluster.idx` for the index blocks that can contain each feed domain. | `cluster.idx`. Prints `56 commits, 12727 URLs, 4118/886601 index blocks, 1211.4 MB` |
-| 3 | `03_download_blocks.py` | Downloads the selected blocks of Common Crawl's URL index (index metadata only, no page bodies; see [Reading the Common Crawl index](../../README.md#reading-the-common-crawl-index-what-is-downloaded)) by HTTP byte range, merging adjacent blocks into ranges of up to 4 MB. One probe request goes first; then 9 workers share a minimum gap of 0.42 s between requests. Any 403 or 429 stops everything. | `blocks/` |
+| 3 | `03_download_blocks.py` | Downloads the selected blocks of Common Crawl's URL index (index metadata only, no page bodies; see [Reading the Common Crawl index](../../../README.md#reading-the-common-crawl-index-what-is-downloaded)) by HTTP byte range, merging adjacent blocks into ranges of up to 4 MB. One probe request goes first; then 9 workers share a minimum gap of 0.42 s between requests. Any 403 or 429 stops everything. | `blocks/` |
 | 4 | `04_scan_cached.py` | Offline: reads every block and keeps the records whose host, private domain or IP occurs in the feed. Stops if any block is missing. | `parsed_blocks/`, `range_records.jsonl.gz` |
 | 5 | `05_report_results.py` | Removes duplicate records and decides each feed URL's matches (exact URL, host name, private domain) in each subset (`warc`, `crawldiagnostics`). Computes rates with Wilson intervals, the hosting-type breakdown and the capture timing. | `deliver/hits.csv`, `deliver/report.md`, `deliver/captures.jsonl.gz` |
 | 6 | `06_validate.py` | Checks the PSL on known cases, the block coverage and the capture dates. Re-derives every per-URL count in `hits.csv` from `captures.jsonl.gz`. | nothing; stops on any failure |

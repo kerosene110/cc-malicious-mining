@@ -220,4 +220,7 @@ __marimo__/
 .streamlit/secrets.toml
 
 # OpenPhish forward check: working folder of run.sh (feed, index blocks, outputs)
-forward-check/openphish/scripts-and-run-log/work/
+forward-check/openphish/01-index-match/scripts-and-run-log/work/
+
+# WARC confirmation: archived phishing pages and labels. This repo is public, so never commit them here
+forward-check/openphish/02-warc-confirmation/
