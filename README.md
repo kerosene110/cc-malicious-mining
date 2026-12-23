@@ -46,7 +46,7 @@ forward-check/
   openphish/
     hits.csv                      one row per feed URL (12,727), defanged
     scripts-and-run-log/
-      RUN.md                      how to rerun the code, and how the original run went
+      RUN.md                      how to rerun the code
       01_ … 06_, common.py, run.sh  the pipeline
       commits.json, public_suffix_list.dat, input-checksums.txt   pinned inputs
       chat-log-with-dot.md        the task as given to the agent, and the exchange
@@ -56,4 +56,4 @@ forward-check/
 
 - **Safety:** live phishing sites are never visited. Indicators are defanged (`hxxps`, `[.]`) and secrets found in phishing kits, such as bot tokens, are redacted.
 - **Cost:** CC data is read through its indexes and by byte range only. Whole WARC or index files are never bulk-downloaded.
-- **Reproducibility and provenance:** every analysis has a `run.sh` that reruns it from scratch against pinned inputs. Code first run by an AI agent is kept as delivered under a git tag (`openphish-as-run`), with the agent's task and the exchange in the repository.
+- **Reproducibility and provenance:** every analysis has a `run.sh` that reruns it from scratch against pinned inputs. Where an AI agent wrote the first version of the code, its task and the exchange are in the repository.

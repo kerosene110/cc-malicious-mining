@@ -139,7 +139,7 @@ The forward check also serves the rest of the thesis:
 | PSL | The snapshot VERSION: 2026-12-06_16-51-08_UTC; COMMIT: 52b56c3b80bff0fceb64cf36bd4686c793cf0ad7; SHA-256 `3fcbea07894186f923366cce7a7097ada780e2151db7e1a061104c9abe602cc9`, pinned in the repository. |
 | Lookup | Route B: 4,118 of the crawl's 886,601 index blocks (1.2 GB). |
 
-The task was given in writing to an AI agent (Dot), which wrote and ran the scripts. The specification and the exchange are in [`chat-log-with-dot.md`](openphish/scripts-and-run-log/chat-log-with-dot.md). The code, how to rerun it, and the order the original run took are in [`RUN.md`](openphish/scripts-and-run-log/RUN.md).
+The task was given in writing to an AI agent (Dot), which wrote and ran the scripts. The specification and the exchange are in [`chat-log-with-dot.md`](openphish/scripts-and-run-log/chat-log-with-dot.md). The code and how to rerun it are described in [`RUN.md`](openphish/scripts-and-run-log/RUN.md).
 
 ### Results
 
@@ -178,11 +178,7 @@ Counts are of feed URLs, as in the first table. Hosting types are heuristics (se
 | Other dedicated | 5,040 | 50: 0.99% (32 / 18) | 1,208: 23.97% | 1,871: 37.12% |
 | Cheap TLD | 621 | 2: 0.32% (1 / 1) | 94: 15.14% | 103: 16.59% |
 
-Free platforms have the highest exact-URL capture rate but the lowest hostname and domain rates, because each platform tenant is its own private domain. The high hostname and domain rates for other dedicated hosting come mostly from other pages on sites that also host a listed URL, so they say little about whether the phishing page was captured. Wilson intervals for every cell, and the same table counted over distinct hosts and domains, are in the agent's `report.md`:
-
-```sh
-git show openphish-as-run:forward-check/openphish/report.md
-```
+Free platforms have the highest exact-URL capture rate but the lowest hostname and domain rates, because each platform tenant is its own private domain. The high hostname and domain rates for other dedicated hosting come mostly from other pages on sites that also host a listed URL, so they say little about whether the phishing page was captured. Wilson intervals for every cell, and the same table counted over distinct hosts and domains, are in `report.md`, which `run.sh` writes to `work/deliver/`.
 
 #### Data
 
@@ -197,7 +193,7 @@ Indicators are defanged. `captures.jsonl.gz` holds all 3,794,940 matching index 
 ### What this means for the thesis
 
 - **Candidates for WARC confirmation.** The 78 feed URLs with an exact WARC capture all have HTTP status 200 and sit on **68 distinct hosts**. That exceeds the decision rule's threshold of 20 confirmed phishing hosts, but only once confirmed. Most of them (45) are on free platforms, chiefly `vercel[.]app` (23 URLs) and `blogspot[.]com` (14 URLs).
-- **Timing.** For 71 of the 78 URLs, the earliest WARC capture is later than the URL's last appearance in the feed. Only 2 were captured while listed and 5 before first listing. A delisted URL may have been taken down, so a 200 response is not evidence that the page still served phishing. This is the main reason the next step is to read each record by byte range and score it against the confirmation rubric: credential form, brand that does not match the host, exfiltration endpoint.
+- **Timing.** For 71 of the 78 URLs, the earliest WARC capture is later than the URL's last appearance in the feed; 2 were captured while listed and 5 before first listing. Dropping out of the feed says little by itself: every snapshot holds exactly 300 URLs, and 99% of URLs appear in only one or two consecutive snapshots, so it is not evidence of a takedown. What matters is the delay. Those 71 URLs were captured 1.6 to 24.4 days after their last listing (median 10.5 days), long enough for a page to have been removed or replaced. The status 200 does not rule this out, because a suspension notice, a parked domain or a harmless page shown to crawlers can also return 200. This is the main reason the next step is to read each record by byte range and score it against the confirmation rubric: credential form, brand that does not match the host, exfiltration endpoint.
 - **Scale.** Even if all 176 exact WARC records are confirmed, they are about 81 per billion page captures, far below the 0.1% to 1% FPRs that would make contamination matter. This is a floor capped by OpenPhish's coverage, not an estimate of c (see [What it measures](#what-it-measures)).
 - **Crawl diagnostics.** The 63 diagnostics-only URLs were fetched but, judging by each URL's representative record, returned redirects (38), 4xx errors (24) or another status (1). Their redirect targets are recorded in the CDX metadata and are one possible lead on cloaking or takedown behaviour (RQ2).
 

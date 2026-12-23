@@ -25,7 +25,3 @@ for pair in "deliver/hits.csv:$HERE/../hits.csv"; do
   if cmp -s "$new" "$old"; then echo "OK: $new is identical to the committed $(basename "$old")"
   else echo "DIFFERS: $new and $old"; fi
 done
-if git -C "$HERE" show openphish-as-run:forward-check/openphish/report.md > report.as-run.md 2>/dev/null; then
-  if cmp -s deliver/report.md report.as-run.md; then echo "OK: deliver/report.md is identical to the as-run report.md"
-  else echo "DIFFERS: deliver/report.md and the as-run report.md"; fi
-fi

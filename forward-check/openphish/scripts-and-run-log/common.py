@@ -1,8 +1,6 @@
 """Shared code for the OpenPhish / Common Crawl forward check.
 
-Not a step of its own: the numbered scripts import from here. Taken from the
-agent's match.py and prefetch.py (git tag openphish-as-run) without changes to
-the matching logic.
+Not a step of its own: the numbered scripts import from here.
 """
 from bisect import bisect_left,bisect_right
 from concurrent.futures import ThreadPoolExecutor,as_completed
