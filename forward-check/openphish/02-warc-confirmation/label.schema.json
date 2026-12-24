@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One labelled page (one line of ai-labels.jsonl)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["page_id", "warc_record_id", "capture_sha256", "codebook_version", "labeler", "labeled_at", "label", "confidence", "brand_shown", "injection_attempt", "evidence", "note"],
+  "properties": {
+    "page_id": {"type": "string", "pattern": "^p[0-9]{3}$"},
+    "warc_record_id": {"type": "string"},
+    "capture_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "codebook_version": {"type": "string", "enum": ["0.1"]},
+    "labeler": {"type": "string", "pattern": "^(ai|human):[^ ]+$"},
+    "labeled_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+    "label": {"type": "string", "enum": ["malicious", "benign", "unsure"]},
+    "confidence": {"type": "integer", "enum": [0, 1, 2]},
+    "brand_shown": {"type": "array", "items": {"type": "string", "pattern": "^[^A-Z]+$"}},
+    "injection_attempt": {"type": "boolean"},
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "line_start", "line_end", "snippet"],
+        "properties": {
+          "code": {"type": "string", "enum": ["form_creds", "form_payment", "form_identity", "brand_mismatch", "exfil_endpoint", "script_obfuscated", "loader_only", "notice_takedown", "page_parked", "page_empty_error", "content_legit", "other"]},
+          "line_start": {"type": "integer", "minimum": 1},
+          "line_end": {"type": "integer", "minimum": 1},
+          "snippet": {"type": "string", "maxLength": 300}
+        }
+      }
+    },
+    "note": {"type": "string"}
+  }
+}

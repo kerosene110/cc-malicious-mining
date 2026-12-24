@@ -51,7 +51,14 @@ forward-check/
         01_ … 06_, common.py, run.sh  the pipeline
         commits.json, public_suffix_list.dat, input-checksums.txt   pinned inputs
         chat-log-with-dot.md        the task as given to the agent, and the exchange
-    02-warc-confirmation/           step 2: archived pages and labels (git-ignored)
+    02-warc-confirmation/           step 2: did each captured page show phishing? (in progress)
+      experiment-logs.md            log of every step: who, when, result, and the commands
+      CLOUD-TASK-FOR-AGENT.md       the task given to the cloud agent
+      codebook.md                   labels and evidence codes, versioned
+      label.schema.json             the format of one label record
+      captured_pages.py             downloads the captured pages, extracts their text, zips them
+      ai_labels.py                  the AI agent's labels: check, bring back, write as plain text
+      prepare_upload.sh             builds the folder uploaded to the cloud session
 ```
 
 ## Conventions

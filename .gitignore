@@ -222,5 +222,9 @@ __marimo__/
 # OpenPhish forward check: working folder of run.sh (feed, index blocks, outputs)
 forward-check/openphish/01-index-match/scripts-and-run-log/work/
 
-# WARC confirmation: archived phishing pages and labels. This repo is public, so never commit them here
-forward-check/openphish/02-warc-confirmation/
+# WARC confirmation: archived phishing pages and the AI labels. This repo is public, so not even the zips are committed
+*.capture
+*.warc
+*.warc.gz
+ai-labels.jsonl
+forward-check/openphish/02-warc-confirmation/**/*.zip
