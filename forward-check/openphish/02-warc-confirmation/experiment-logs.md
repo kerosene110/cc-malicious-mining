@@ -7,7 +7,7 @@ The 68 captured pages behind the 78 matched OpenPhish URLs are labelled twice: f
 | Step | Who | Date and time (UTC) | Result |
 |---|---|---|---|
 | [1. Set up the cloud environment](#1-set-up-the-cloud-environment) | Human | | Environment created; settings to be checked before step 3 |
-| [2. Freeze the codebook, build the upload folder](#2-freeze-the-codebook-build-the-upload-folder) | Human | | Codebook version: 0.1. Commit: |
+| [2. Freeze the codebook, build the upload folder](#2-freeze-the-codebook-build-the-upload-folder) | Human | | Codebook version: 0.11. Commit: |
 | [3. Start the cloud session](#3-start-the-cloud-session) | Human | | Session link: |
 | [4. Label the pages in the cloud](#4-label-the-pages-in-the-cloud) | AI agent | | Model: . Pages read: . SHA-256 of the label zip: |
 | [5. Download the same pages to the Codespace](#5-download-the-same-pages-to-the-codespace) | Human | | |
@@ -41,6 +41,8 @@ Finish any edits to `codebook.md` and commit them first, so the version used is 
 rm -rf /tmp/warc-cloud        # only if it exists from an earlier try
 bash prepare_upload.sh        # writes /tmp/warc-cloud: 6 files, no git remote
 ```
+
+It stops, writing nothing, if `codebook.md` and `label.schema.json` disagree or if an uploaded file has uncommitted changes. Its last line gives the codebook version and commit for the log.
 
 ### 3. Start the cloud session
 

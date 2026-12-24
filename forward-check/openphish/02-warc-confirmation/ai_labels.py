@@ -111,7 +111,7 @@ def write_ai_labels_txt():
     with open(HERE/'data'/'manifest.csv',newline='',encoding='utf-8') as f: urls={r['page_id']:r['url_defanged'] for r in csv.DictReader(f)}
     clean=lambda s:re.sub(r'[\x00-\x1f\x7f-\x9f]',' ',s); out=[]
     for r in sorted(map(json.loads,text.splitlines()),key=lambda r:r['page_id']):
-        out+=[f"{r['page_id']}  {r['label'].upper()}  confidence {r['confidence']}  {urls[r['page_id']]}",f"  file   {r['capture_sha256']}.capture",
+        out+=[f"{r['page_id']}  {r['label'].upper()}  {urls[r['page_id']]}",f"  file   {r['capture_sha256']}.capture",
               f"  brand  {clean(', '.join(r['brand_shown'])) or '-'}"+('   INJECTION ATTEMPT' if r['injection_attempt'] else '')]
         out+=[f"  {e['code']:<18} lines {e['line_start']}-{e['line_end']}  {clean(e['snippet'])}" for e in r['evidence']]+[f"  note   {clean(r['note'])}",'']
     WORK.mkdir(parents=True,exist_ok=True); (WORK/'ai-labels.txt').write_text('\n'.join(out),encoding='utf-8'); print('wrote',WORK/'ai-labels.txt')

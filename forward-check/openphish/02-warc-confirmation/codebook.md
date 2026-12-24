@@ -1,6 +1,6 @@
 # Codebook: WARC confirmation
 
-**Version 0.1** (23 December 2026). A starting list, not a finished one: codes are revised from the pages observed. While a batch is being labelled the version is frozen, so both labellers use the same rules. Codes are never renamed or reused; a changed meaning gets a new code.
+**Version 0.11** (24 December 2026). A starting list, not a finished one: codes are revised from the pages observed. While a batch is being labelled the version is frozen, so both labellers use the same rules. Codes are never renamed or reused; a changed meaning gets a new code.
 
 ## Labels
 
@@ -11,8 +11,6 @@ Judge **what the captured page shows**, not the URL's reputation. The feed listi
 | malicious | The page itself shows phishing: it deceives the visitor about who runs it, or collects their data under false pretences |
 | benign | Something else is shown: a takedown notice, a parked, empty or error page, a legitimate site |
 | unsure | The capture does not hold enough to decide, for example only a loader for a script that was not archived |
-
-Confidence: 0 (guess), 1 (likely), 2 (clear from the evidence lines).
 
 ## Evidence codes
 
@@ -39,8 +37,8 @@ The AI labels are stored as `ai-labels.jsonl`: one JSON object per page, with it
 
 ```json
 {"page_id": "p000", "warc_record_id": "<urn:uuid:...>", "capture_sha256": "...",
- "codebook_version": "0.1", "labeler": "ai:claude-opus-5-6", "labeled_at": "2026-12-24T10:00:00Z",
- "label": "malicious", "confidence": 2, "brand_shown": ["examplebank"], "injection_attempt": false,
+ "codebook_version": "0.11", "labeler": "ai:claude-opus-5-6", "labeled_at": "2026-12-24T10:00:00Z",
+ "label": "malicious", "brand_shown": ["examplebank"], "injection_attempt": false,
  "evidence": [
    {"code": "form_creds", "line_start": 41, "line_end": 44, "snippet": "<input type=password name=pin>"},
    {"code": "brand_mismatch", "line_start": 7, "line_end": 7, "snippet": "<title>ExampleBank login</title>"}],
