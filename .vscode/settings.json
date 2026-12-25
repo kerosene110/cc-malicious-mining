@@ -1,0 +1,6 @@
+{
+  "editor.links": false,
+  "terminal.integrated.allowedLinkSchemes": [],
+  "files.associations": { "*.capture": "html" }
+}
+

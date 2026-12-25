@@ -228,3 +228,5 @@ forward-check/openphish/01-index-match/scripts-and-run-log/work/
 *.warc.gz
 ai-labels.jsonl
 forward-check/openphish/02-warc-confirmation/**/*.zip
+# ...except the AI labels: they cannot be rebuilt, and their snippets leave out secrets
+!forward-check/openphish/02-warc-confirmation/ai-labels/batch-*.zip

@@ -59,6 +59,8 @@ forward-check/
       captured_pages.py             downloads the captured pages, extracts their text, zips them
       ai_labels.py                  the AI agent's labels: check, bring back, write as plain text
       prepare_upload.sh             builds the folder uploaded to the cloud session
+      human-labelling-setup.md      editor and Label Studio set-up for labelling by hand
+      review.sh                     opens one page read-only in Vim, from its Label Studio task
 ```
 
 ## Conventions

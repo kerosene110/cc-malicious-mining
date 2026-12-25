@@ -6,10 +6,10 @@ The 68 captured pages behind the 78 matched OpenPhish URLs are labelled twice: f
 
 | Step | Who | Date and time (UTC) | Result |
 |---|---|---|---|
-| [1. Set up the cloud environment](#1-set-up-the-cloud-environment) | Human | | Environment created; settings to be checked before step 3 |
-| [2. Freeze the codebook, build the upload folder](#2-freeze-the-codebook-build-the-upload-folder) | Human | | Codebook version: 0.11. Commit: |
-| [3. Start the cloud session](#3-start-the-cloud-session) | Human | | Session link: |
-| [4. Label the pages in the cloud](#4-label-the-pages-in-the-cloud) | AI agent | | Model: . Pages read: . SHA-256 of the label zip: |
+| [1. Set up the cloud environment](#1-set-up-the-cloud-environment) | Human | 2026-12-24 | Environment created; settings to be checked before step 3 |
+| [2. Freeze the codebook, build the upload folder](#2-freeze-the-codebook-build-the-upload-folder) | Human | 2026-12-24 | Codebook version: 0.11. Commit: 77c31b8 |
+| [3. Start the cloud session](#3-start-the-cloud-session) | Human | 2026-12-24 | Session id: session_01FKBy9hwAXyMQv5VFTzaLMZ |
+| [4. Label the pages in the cloud](#4-label-the-pages-in-the-cloud) | AI agent | | Model: Opus 5.5 High. 68 Pages read. SHA-256 of the label zip: 0d99f242bb1cd878e7969f374e393a575e14ee3c75c916cf53cdb42edc25bc0b|
 | [5. Download the same pages to the Codespace](#5-download-the-same-pages-to-the-codespace) | Human | | |
 | [6. Transfer the AI labels to the Codespace](#6-transfer-the-ai-labels-to-the-codespace) | Human | | |
 | [7. Label the pages by hand](#7-label-the-pages-by-hand) | Human | | |
@@ -81,9 +81,11 @@ Copy every part, from `=====PART` to `=====END`, from the cloud session into one
 python3 -I ai_labels.py save-encrypted-parts /tmp/parts.txt
 ```
 
-The command checks that no part is missing or damaged and that the labels belong to the pages from step 5. It then saves them, still encrypted, as `ai-labels/batch-001.zip`.
+The command checks that no part is missing or damaged and that the labels belong to the pages from step 5. It then saves them, still encrypted, as `ai-labels/batch-001.zip`. Commit that file: it is the only copy of the AI labels.
 
 ### 7. Label the pages by hand
+
+First set up the editors and Label Studio, and import the pages: [`human-labelling-setup.md`](human-labelling-setup.md).
 
 Use the same codebook version, and read the `.capture` files as plain text in Vim.
 
@@ -98,5 +100,6 @@ python3 -I ai_labels.py write-ai-labels-txt      # writes /tmp/warc-confirmation
 ## Where things are kept
 
 - `/tmp/warc-cloud` and `/tmp/warc-confirmation` are temporary. Steps 2 and 5 rebuild them.
-- `raw/`, `captures/` and `ai-labels/` hold AES-256 zips, password `infected`. Git ignores them, because this repository is public. The page archives can be rebuilt; **the labels cannot**, so keep a copy of `ai-labels/batch-001.zip` outside the Codespace.
+- `raw/` and `captures/` hold the page archives: AES-256 zips, password `infected`. Git ignores them, because this repository is public and the pages are not redacted. Step 5 rebuilds them from Common Crawl.
+- `ai-labels/batch-001.zip` is committed, encrypted with the same password. **The labels cannot be rebuilt**, so the commit is their copy outside the Codespace. By the codebook's rules, their snippets leave out secrets.
 - Pages are not redacted. They can contain secrets such as bot tokens.
